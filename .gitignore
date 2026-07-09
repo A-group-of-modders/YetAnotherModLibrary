@@ -19,3 +19,23 @@ hs_err_pid*
 
 # Common working directory
 run
+/repo/com/mrmodder/YetAnotherModLibrary/maven-metadata.xml
+/repo/com/mrmodder/YetAnotherModLibrary/maven-metadata.xml.md5
+/repo/com/mrmodder/YetAnotherModLibrary/maven-metadata.xml.sha1
+/repo/com/mrmodder/YetAnotherModLibrary/maven-metadata.xml.sha256
+/repo/com/mrmodder/YetAnotherModLibrary/maven-metadata.xml.sha512
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.jar
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.jar.md5
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.jar.sha1
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.jar.sha256
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.jar.sha512
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.module
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.module.md5
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.module.sha1
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.module.sha256
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.module.sha512
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.pom
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.pom.md5
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.pom.sha1
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.pom.sha256
+/repo/com/mrmodder/YetAnotherModLibrary/0.1/YetAnotherModLibrary-0.1.pom.sha512
