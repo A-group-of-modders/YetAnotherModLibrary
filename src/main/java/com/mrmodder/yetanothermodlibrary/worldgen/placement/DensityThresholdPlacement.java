@@ -5,7 +5,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
@@ -14,30 +13,30 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 
 import java.util.stream.Stream;
 
-/**
- * Keeps a candidate position only if a named density function, sampled at that
- * position, falls within [minThreshold, maxThreshold]. Lets datapacks bias or
- * band feature placement off any density function in the registry instead of
- * pure per-attempt rarity.
- */
-public record DensityThresholdPlacement(
-        Holder<DensityFunction> densityFunction,
-        double minThreshold,
-        double maxThreshold
-) implements PlacementModifier {
+public class DensityThresholdPlacement extends PlacementModifier {
 
     public static final MapCodec<DensityThresholdPlacement> CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(
                     DensityFunction.HOLDER_HELPER_CODEC.fieldOf("density_function")
-                            .forGetter(DensityThresholdPlacement::densityFunction),
-                    Codec.DOUBLE.fieldOf("min_threshold").forGetter(DensityThresholdPlacement::minThreshold),
-                    Codec.DOUBLE.fieldOf("max_threshold").forGetter(DensityThresholdPlacement::maxThreshold)
+                            .forGetter(p -> p.densityFunction),
+                    Codec.DOUBLE.fieldOf("min_threshold").forGetter(p -> p.minThreshold),
+                    Codec.DOUBLE.fieldOf("max_threshold").forGetter(p -> p.maxThreshold)
             ).apply(instance, DensityThresholdPlacement::new));
+
+    private final DensityFunction densityFunction;
+    private final double minThreshold;
+    private final double maxThreshold;
+
+    public DensityThresholdPlacement(DensityFunction densityFunction, double minThreshold, double maxThreshold) {
+        this.densityFunction = densityFunction;
+        this.minThreshold = minThreshold;
+        this.maxThreshold = maxThreshold;
+    }
 
     @Override
     public Stream<BlockPos> getPositions(PlacementContext ctx, RandomSource random, BlockPos pos) {
-        double value = densityFunction.value()
-                .compute(new DensityFunction.SinglePointContext(pos.getX(), pos.getY(), pos.getZ()));
+        double value = densityFunction.compute(
+                new DensityFunction.SinglePointContext(pos.getX(), pos.getY(), pos.getZ()));
         return (value >= minThreshold && value <= maxThreshold) ? Stream.of(pos) : Stream.empty();
     }
 
