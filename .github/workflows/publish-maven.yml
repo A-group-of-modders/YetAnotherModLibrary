@@ -1,0 +1,51 @@
+#name: Publish to Maven Repo
+
+#on:
+#  release:
+#    types: [published]
+#
+#jobs:
+#  publish:
+#    runs-alone: true
+#    runs-on: ubuntu-latest
+#    steps:
+#      # 1. Download the mod code onto the GitHub server
+#      - name: Checkout Mod Code
+#        uses: actions/checkout@v4
+#
+#      # 2. Set up Java
+#      - name: Set up JDK
+#        uses: actions/setup-java@v4
+#        with:
+#          java-version: '21'
+#          distribution: 'microsoft'
+#
+#      # 3. Grant execution permission for the Gradle wrapper
+#      - name: Validate Gradle Wrapper
+#        run: chmod +x gradlew
+#
+#      # 4. Compile the mod and output the Maven structure to a local 'repo' folder
+#      - name: Build and Publish Locally
+#        run: ./gradlew publishMavenJavaPublicationToLocalStagingRepository
+#        env:
+#          GRADLE_OPTS: "-Duser.home=${{ github.workspace }}"
+#
+#      # 5. Clone maven-repo, copy files into it, and push it back to GitHub
+#      - name: Push to Maven Repository
+#        run: |
+#          # Configure dummy git user profile for the commit
+#          git config --global user.name "github-actions[bot]"
+#          git config --global user.email "github-actions[bot]@://github.com"
+#          
+#          # Clone dedicated maven repo using the secret token you created
+#          git clone https://${{ secrets.MAVEN_TOKEN }}@://github.com maven-folder
+#          
+#          # Copy the generated layout from your Desktop-equivalent build path into the cloned repo
+#          # Note: Gradle builds into the user home we forced in step 4
+#          cp -r ${{ github.workspace }}/Desktop/test-repo/* maven-folder/
+#          
+#          # Commit the new mod version files and push
+#          cd maven-folder
+#          git add .
+#          git commit -m "Automated update: Added ${{ github.event.repository.name }} ${{ github.event.release.tag_name }}"
+#          git push origin main
