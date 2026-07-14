@@ -10,6 +10,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.stream.Stream;
 
@@ -34,14 +35,16 @@ public class DensityThresholdPlacement extends PlacementModifier {
     }
 
     @Override
-    public Stream<BlockPos> getPositions(PlacementContext ctx, RandomSource random, BlockPos pos) {
+    public @NotNull Stream<BlockPos> getPositions(@NotNull PlacementContext ctx, @NotNull RandomSource random, BlockPos pos) {
         double value = densityFunction.compute(
                 new DensityFunction.SinglePointContext(pos.getX(), pos.getY(), pos.getZ()));
-        return (value >= minThreshold && value <= maxThreshold) ? Stream.of(pos) : Stream.empty();
+        boolean pass = value >= minThreshold && value <= maxThreshold;
+        System.out.println("[density_threshold] pos=" + pos + " value=" + value + " pass=" + pass);
+        return pass ? Stream.of(pos) : Stream.empty();
     }
 
     @Override
-    public PlacementModifierType<?> type() {
+    public @NotNull PlacementModifierType<?> type() {
         return ApiPlacementModifiers.DENSITY_THRESHOLD.get();
     }
 }

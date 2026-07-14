@@ -1,0 +1,11 @@
+{
+  "feature": "yetaml:test_marker",
+  "placement": [
+    {
+      "type": "yetaml:density_threshold",
+      "density_function": "yetaml:test_density",
+      "min_threshold": 0.2,
+      "max_threshold": 1.0
+    }
+  ]
+}

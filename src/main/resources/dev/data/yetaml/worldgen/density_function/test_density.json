@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:clamp",
+  "input": {
+    "type": "minecraft:noise",
+    "noise": "yetaml:test_noise",
+    "xz_scale": 4.0,
+    "y_scale": 4.0
+  },
+  "min": -1.0,
+  "max": 1.0
+}
