@@ -19,10 +19,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @Mod(Yetanothermodlibrary.MOD_ID)
-@EventBusSubscriber(modid = Yetanothermodlibrary.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber()
 public class Yetanothermodlibrary {
     public static final String MOD_ID = "yetaml";
-    private static final Logger LOGGER = LoggerFactory.getLogger(Yetanothermodlibrary.class);
+    public static final Logger LOGGER = LoggerFactory.getLogger(Yetanothermodlibrary.class);
     public Yetanothermodlibrary(IEventBus modEventBus) {
         ApiPlacementModifiers.PLACEMENT_MODIFIERS.register(modEventBus);
         if (!FMLEnvironment.production)

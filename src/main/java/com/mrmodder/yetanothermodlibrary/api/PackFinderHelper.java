@@ -8,10 +8,11 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
-
-import static com.mojang.text2speech.Narrator.LOGGER;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class PackFinderHelper {
+    public static final Logger LOGGER = LoggerFactory.getLogger(PackFinderHelper.class);
     private PackFinderHelper() {}
 
     public static void addConditionalPackFinder(
