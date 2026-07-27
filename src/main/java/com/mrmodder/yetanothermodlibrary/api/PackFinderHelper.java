@@ -18,41 +18,44 @@ public final class PackFinderHelper {
     public static void addConditionalPackFinder(
             AddPackFindersEvent event,
             boolean condition,
-            ResourceLocation packLocation,
+            String MOD_ID,
+            String packLocation,
             PackType packType,
-            Component packNameDisplay,
+            String packNameDisplay,
             PackSource packSource,
             boolean alwaysActive,
             Pack.Position packPosition) {
         if (condition) {
-            event.addPackFinders(packLocation, packType, packNameDisplay, packSource, alwaysActive, packPosition);
+            event.addPackFinders(ResourceLocation.fromNamespaceAndPath(MOD_ID, packLocation), packType, Component.nullToEmpty(packNameDisplay), packSource, alwaysActive, packPosition);
         }
     }
 
     public static void addPackFinderIfModLoaded(
             AddPackFindersEvent event,
-            String modId,
-            ResourceLocation packLocation,
+            String conditionalModId,
+            String MOD_ID,
+            String packLocation,
             PackType packType,
-            Component packNameDisplay,
+            String packNameDisplay,
             PackSource packSource,
             boolean alwaysActive,
             Pack.Position packPosition) {
-        if (ModList.get().isLoaded(modId)) {
-            event.addPackFinders(packLocation, packType, packNameDisplay, packSource, alwaysActive, packPosition);
+        if (ModList.get().isLoaded(conditionalModId)) {
+            event.addPackFinders(ResourceLocation.fromNamespaceAndPath(MOD_ID, packLocation), packType, Component.nullToEmpty(packNameDisplay), packSource, alwaysActive, packPosition);
         }
     }
 
     public static void addDevPackFinder(
             AddPackFindersEvent event,
-            ResourceLocation packLocation,
+            String MOD_ID,
+            String packLocation,
             PackType packType,
-            Component packNameDisplay,
+            String packNameDisplay,
             PackSource packSource,
             boolean alwaysActive,
             Pack.Position packPosition) {
         if (!FMLEnvironment.production) {
-            event.addPackFinders(packLocation, packType, packNameDisplay, packSource, alwaysActive, packPosition);
+            event.addPackFinders(ResourceLocation.fromNamespaceAndPath(MOD_ID, packLocation), packType, Component.nullToEmpty(packNameDisplay), packSource, alwaysActive, packPosition);
             LOGGER.debug("Loaded dev datapack: {}", packNameDisplay);
         }
     }

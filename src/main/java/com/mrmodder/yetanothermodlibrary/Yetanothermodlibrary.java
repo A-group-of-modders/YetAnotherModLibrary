@@ -32,6 +32,6 @@ public class Yetanothermodlibrary {
         @SubscribeEvent
         public static void onAddPackFinders(AddPackFindersEvent event)
         {
-            PackFinderHelper.addDevPackFinder(event, ResourceLocation.fromNamespaceAndPath(MOD_ID, "dev"), PackType.SERVER_DATA, Component.nullToEmpty("Y.A.M.L dev datapack"), PackSource.BUILT_IN, true, Pack.Position.TOP);
+            PackFinderHelper.addDevPackFinder(event, MOD_ID, "dev", PackType.SERVER_DATA, "Y.A.M.L dev datapack", PackSource.BUILT_IN, true, Pack.Position.TOP);
         }
     }
