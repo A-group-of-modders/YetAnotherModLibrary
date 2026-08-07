@@ -2,6 +2,7 @@ package com.mrmodder.yetanothermodlibrary;
 
 import com.mrmodder.yetanothermodlibrary.api.PackFinderHelper;
 import com.mrmodder.yetanothermodlibrary.command.ConditionallyPlaceFeatureCommand;
+import com.mrmodder.yetanothermodlibrary.config.JsonConfigDefiner;
 import com.mrmodder.yetanothermodlibrary.registry.ApiPlacementModifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -24,6 +25,7 @@ public class Yetanothermodlibrary {
     public static final String MOD_ID = "yetaml";
     public static final Logger LOGGER = LoggerFactory.getLogger(Yetanothermodlibrary.class);
     public Yetanothermodlibrary(IEventBus modEventBus) {
+        JsonConfigDefiner.defineAll();
         ApiPlacementModifiers.PLACEMENT_MODIFIERS.register(modEventBus);
         if (!FMLEnvironment.production)
             NeoForge.EVENT_BUS.addListener(ConditionallyPlaceFeatureCommand::onRegisterCommands);

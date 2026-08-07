@@ -1,9 +1,12 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "com.mrmodder.yetanothermodlibrary.mixin",
+  "package": "com.mrmodder.yetanothermodlibrary.mixins",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "JsonVariableSubstitutionMixin",
+    "RegistryJsonVariableSubstitutionMixin",
+    "TagJsonVariableSubstitutionMixin"
   ],
   "client": [
   ],
