@@ -1,11 +1,10 @@
 package com.mrmodder.yetanothermodlibrary;
 
 import com.mrmodder.yetanothermodlibrary.api.PackFinderHelper;
+import com.mrmodder.yetanothermodlibrary.api.json.JsonConfigDefiner;
 import com.mrmodder.yetanothermodlibrary.command.ConditionallyPlaceFeatureCommand;
-import com.mrmodder.yetanothermodlibrary.config.JsonConfigDefiner;
+import com.mrmodder.yetanothermodlibrary.config.JsonConfigStorage;
 import com.mrmodder.yetanothermodlibrary.registry.ApiPlacementModifiers;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
@@ -25,7 +24,11 @@ public class Yetanothermodlibrary {
     public static final String MOD_ID = "yetaml";
     public static final Logger LOGGER = LoggerFactory.getLogger(Yetanothermodlibrary.class);
     public Yetanothermodlibrary(IEventBus modEventBus) {
-        JsonConfigDefiner.defineAll();
+        new JsonConfigDefiner()
+                .forMod(MOD_ID)
+                    .newVariable("test_gradient_lower", () -> JsonConfigStorage.testGradientLower)
+                    .newVariable("test_gradient_upper", () -> JsonConfigStorage.testGradientUpper)
+                            .build();
         ApiPlacementModifiers.PLACEMENT_MODIFIERS.register(modEventBus);
         if (!FMLEnvironment.production)
             NeoForge.EVENT_BUS.addListener(ConditionallyPlaceFeatureCommand::onRegisterCommands);

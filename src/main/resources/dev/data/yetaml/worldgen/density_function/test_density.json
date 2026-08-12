@@ -1,7 +1,7 @@
 {
   "type": "minecraft:y_clamped_gradient",
-  "from_y": "$testGradientLower",
-  "to_y": "$testGradientUpper",
+  "from_y": "$yetaml:test_gradient_lower",
+  "to_y": "$yetaml:test_gradient_upper",
   "from_value": -1.0,
   "to_value": 1.0
 }

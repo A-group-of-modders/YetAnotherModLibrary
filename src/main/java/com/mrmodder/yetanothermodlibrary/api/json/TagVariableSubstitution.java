@@ -4,7 +4,7 @@ package com.mrmodder.yetanothermodlibrary.api.json;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mrmodder.yetanothermodlibrary.api.json.JsonVariables;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Map;
 import java.util.function.Predicate;
@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 public final class TagVariableSubstitution {
     private TagVariableSubstitution() {}
 
-    private static final Pattern VAR = Pattern.compile("^\\$(\\w+)$");
+    private static final Pattern VAR = Pattern.compile("^\\$(\\S+)$");
 
     private static final Predicate<JsonElement> IS_STRING =
             el -> el.isJsonPrimitive() && el.getAsJsonPrimitive().isString();
@@ -58,7 +58,7 @@ public final class TagVariableSubstitution {
     private static JsonElement resolveIfVariable(JsonElement el, Predicate<JsonElement> constraint, String expected) {
         if (el.isJsonPrimitive() && el.getAsJsonPrimitive().isString()) {
             Matcher m = VAR.matcher(el.getAsString());
-            if (m.matches()) return JsonVariables.resolve(m.group(1), constraint, expected);
+            if (m.matches()) return com.mrmodder.yetanothermodlibrary.api.json.JsonVariables.resolve(ResourceLocation.parse(m.group(1)), constraint, expected);
         }
         return el;
     }
