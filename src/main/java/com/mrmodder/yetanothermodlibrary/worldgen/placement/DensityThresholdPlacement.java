@@ -22,21 +22,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Arrays;
 import java.util.stream.Stream;
 
-/**
- * Keeps a placement position only when a density function evaluated there lies in
- * {@code [min_threshold, max_threshold]}.
- *
- * <p>A density function decoded from JSON has unbound noise nodes: vanilla's
- * {@code DensityFunction.NoiseHolder#getValue} returns {@code 0.0} until the noise is
- * instantiated for a seed, and vanilla only does that for the noise router inside
- * {@link RandomState}. This modifier therefore wires every noise node against the
- * {@link RandomState} of the dimension being generated, so {@code noise},
- * {@code shifted_noise}, {@code shift_*} and {@code weird_scaled_sampler} nodes return the
- * same seeded values the terrain generator would see, including vanilla's legacy
- * {@code temperature}/{@code vegetation}/{@code offset} wiring in dimensions whose noise settings
- * use {@code legacy_random_source}. ({@code old_blended_noise} and {@code end_islands} keep their
- * unseeded defaults.)</p>
- */
+
 public class DensityThresholdPlacement extends PlacementModifier {
 
     public static final MapCodec<DensityThresholdPlacement> CODEC = RecordCodecBuilder.mapCodec(instance ->
@@ -47,7 +33,6 @@ public class DensityThresholdPlacement extends PlacementModifier {
                     Codec.DOUBLE.fieldOf("max_threshold").forGetter(p -> p.maxThreshold)
             ).apply(instance, DensityThresholdPlacement::new));
 
-    /** Seeds inline (unregistered) noise parameters, which vanilla's router does not support. */
     private static final ResourceLocation INLINE_NOISE_RANDOM =
             ResourceLocation.fromNamespaceAndPath("yetaml", "inline_density_noise");
 
@@ -55,14 +40,8 @@ public class DensityThresholdPlacement extends PlacementModifier {
     private final double minThreshold;
     private final double maxThreshold;
 
-    /** Distinct dimensions remembered at once; older wirings are dropped beyond this. */
     private static final int MAX_CACHED_STATES = 8;
 
-    /**
-     * The density function wired per {@link RandomState} (one per dimension). Features are placed
-     * on several worldgen threads at once, possibly for different dimensions, so reads scan an
-     * immutable array without locking; only a miss locks, wires once and publishes a new array.
-     */
     private volatile Wired[] wired = new Wired[0];
 
     private record Wired(RandomState randomState, DensityFunction function) {}
@@ -102,16 +81,11 @@ public class DensityThresholdPlacement extends PlacementModifier {
         }
     }
 
-    /** {@link #wire(DensityFunction, RandomState, boolean, long)} for non-legacy noise settings. */
     public static DensityFunction wire(DensityFunction function, RandomState randomState) {
         return wire(function, randomState, false, 0L);
     }
 
-    /**
-     * Returns a copy of {@code function} whose noise nodes sample seeded noise from {@code randomState},
-     * the way {@link RandomState}'s own wiring does. {@code legacyRandomSource} and {@code levelSeed}
-     * reproduce vanilla's special cases for noise settings with {@code legacy_random_source}.
-     */
+
     public static DensityFunction wire(DensityFunction function, RandomState randomState,
                                        boolean legacyRandomSource, long levelSeed) {
         return function.mapAll(new DensityFunction.Visitor() {
