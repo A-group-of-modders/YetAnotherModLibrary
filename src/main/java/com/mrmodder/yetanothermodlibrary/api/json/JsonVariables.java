@@ -55,21 +55,65 @@ public final class JsonVariables {
         return new JsonPrimitive(value.toString());
     }
 
+    /**
+     * Returns {@code el} with every {@code "$namespace:path"} string replaced by its variable's value.
+     * <p>
+     * This runs over every JSON file of every reload listener and registry, and almost none of
+     * them use variables, so it copies on write: an element with no variables below it is
+     * returned as-is (no allocation), and a substituted tree shares its unchanged subtrees
+     * with {@code el}. The input itself is never modified.
+     */
     public static JsonElement substitute(JsonElement el) {
         if (el.isJsonObject()) {
-            JsonObject out = new JsonObject();
-            el.getAsJsonObject().entrySet().forEach(e -> out.add(e.getKey(), substitute(e.getValue())));
-            return out;
+            JsonObject in = el.getAsJsonObject();
+            JsonObject out = null;
+            for (Map.Entry<String, JsonElement> entry : in.entrySet()) {
+                JsonElement value = entry.getValue();
+                JsonElement replaced = substitute(value);
+                if (out == null && replaced != value) {
+                    out = new JsonObject();
+                    for (Map.Entry<String, JsonElement> earlier : in.entrySet()) {
+                        if (earlier == entry) break;
+                        out.add(earlier.getKey(), earlier.getValue());
+                    }
+                }
+                if (out != null) out.add(entry.getKey(), replaced);
+            }
+            return out == null ? el : out;
         }
         if (el.isJsonArray()) {
-            JsonArray out = new JsonArray();
-            el.getAsJsonArray().forEach(e -> out.add(substitute(e)));
-            return out;
+            JsonArray in = el.getAsJsonArray();
+            JsonArray out = null;
+            for (int i = 0, size = in.size(); i < size; i++) {
+                JsonElement value = in.get(i);
+                JsonElement replaced = substitute(value);
+                if (out == null && replaced != value) {
+                    out = new JsonArray(size);
+                    for (int j = 0; j < i; j++) out.add(in.get(j));
+                }
+                if (out != null) out.add(replaced);
+            }
+            return out == null ? el : out;
         }
         if (el.isJsonPrimitive() && el.getAsJsonPrimitive().isString()) {
-            Matcher m = VAR.matcher(el.getAsString());
-            if (m.matches()) return resolve(ResourceLocation.parse(m.group(1)));
+            ResourceLocation id = variableId(el.getAsString());
+            if (id != null) return resolve(id);
         }
         return el;
+    }
+
+    /**
+     * Returns the variable a string refers to, or {@code null} when it is not a reference.
+     * A reference is {@code $} followed by a valid, namespaced id ({@code "$levmod:my_value"}).
+     * Anything else — {@code "$"}, {@code "$5.00"}, {@code "$ text"} — is ordinary text: this
+     * runs over every mod's data, so it must never fail on strings it does not own. A valid but
+     * undefined id still throws in {@link #resolve(ResourceLocation)}, so typos stay loud.
+     */
+    @org.jetbrains.annotations.Nullable
+    static ResourceLocation variableId(String text) {
+        // Cheap reject first: nearly every string in a datapack is not a variable.
+        if (text.length() < 4 || text.charAt(0) != '$' || text.indexOf(':') < 2) return null;
+        Matcher m = VAR.matcher(text);
+        return m.matches() ? ResourceLocation.tryParse(m.group(1)) : null;
     }
 }
