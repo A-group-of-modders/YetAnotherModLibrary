@@ -9,6 +9,8 @@
     "TagJsonVariableSubstitutionMixin"
   ],
   "client": [
+    "client.LevelRendererMixin",
+    "client.ParticleEngineMixin"
   ],
   "injectors": {
     "defaultRequire": 1

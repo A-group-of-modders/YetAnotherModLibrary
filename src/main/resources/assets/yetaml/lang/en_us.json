@@ -1,0 +1,9 @@
+{
+  "yetaml.configuration.title": "Yet Another Mod Library",
+  "yetaml.configuration.section.yetaml.client.toml": "Client",
+  "yetaml.configuration.section.yetaml.client.toml.title": "Yet Another Mod Library: Client",
+  "yetaml.configuration.shadow_maps": "Full shadows for lights",
+  "yetaml.configuration.shadow_maps.tooltip": "Lights with full shadows get blocked by everything they can see, mobs and ships included. If this is off, only full blocks near you cast shadows. That's a lot faster.",
+  "yetaml.configuration.shadow_maps_fps": "Lowest FPS for full shadows",
+  "yetaml.configuration.shadow_maps_fps.tooltip": "If the game gets slower than this many frames per second, the farthest lights lose their full shadows."
+}

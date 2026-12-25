@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.mrmodder.yetanothermodlibrary.mixins.sodium",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "RenderRegionMixin",
+    "SodiumWorldRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
