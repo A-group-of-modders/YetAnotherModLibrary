@@ -14,7 +14,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
@@ -32,22 +34,33 @@ import org.joml.Vector4f;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.lwjgl.opengl.GL11C.GL_TEXTURE_2D;
-import static org.lwjgl.opengl.GL11C.glCopyTexSubImage2D;
+import static org.lwjgl.opengl.GL11C.GL_DEPTH_COMPONENT;
+import static org.lwjgl.opengl.GL11C.GL_FLOAT;
+import static org.lwjgl.opengl.GL11C.GL_NEAREST;
+import static org.lwjgl.opengl.GL11C.GL_TEXTURE_MAG_FILTER;
+import static org.lwjgl.opengl.GL11C.GL_TEXTURE_MIN_FILTER;
+import static org.lwjgl.opengl.GL11C.glBindTexture;
+import static org.lwjgl.opengl.GL11C.glGenTextures;
+import static org.lwjgl.opengl.GL11C.glTexParameteri;
+import static org.lwjgl.opengl.GL12C.glCopyTexSubImage3D;
+import static org.lwjgl.opengl.GL12C.glTexImage3D;
+import static org.lwjgl.opengl.GL30C.GL_TEXTURE_2D_ARRAY;
 
 // Draws the world the way a light sees it, so the light can stop at the first thing in its way
 final class ShadowMaps {
-    // All the maps are in one texture, this many next to each other and above each other. There can't be more lights with a
-    // map than that. ShadowBudget decides how many of them the computer can handle
-    private static final int COLUMNS = 4;
-    private static final int ROWS = 2;
     // Width and height of a map in pixels. Higher is sharper but slower
     private static final int SIZE = 1024;
     // A point light splits its map into 3 by 2 views
     private static final int SIDE_WIDTH = SIZE / 3;
     private static final int SIDE_HEIGHT = SIZE / 2;
+    // Mobs and chests are left out when a block that far away would be fewer pixels wide than this
+    private static final float FEWEST_PIXELS = 4.0F;
+    // The texture for the maps gets room for this many more at a time, because every change needs a new one
+    private static final int STEP = 4;
+    // How many frames it can be too big before it gets smaller. Lamps can blink
+    private static final int PATIENCE = 600;
 
-    // These two are in light/shadow_maps.glsl as well, like COLUMNS, ROWS and the name. Keep them the same
+    // These two are in light/shadow_maps.glsl as well, like the name. Keep them the same
     private static final float NEAR = 0.03F;
     private static final float MARGIN = 1.03F; // Maps are a bit wider than the light
     private static final String SAMPLER = "YetamlShadowMaps";
@@ -60,7 +73,10 @@ final class ShadowMaps {
             ResourceLocation.fromNamespaceAndPath("veil", "light/inscattering/area"),
             ResourceLocation.fromNamespaceAndPath("veil", "light/inscattering/point"));
 
-    @Nullable private static AdvancedFbo maps;
+    // Every light with a map has a layer of this texture. 0 means that there's no texture
+    private static int maps;
+    private static int layers;
+    private static int tooBigFor;
     // The world gets drawn onto one of these, then its depth gets copied into the maps
     @Nullable private static AdvancedFbo canvas;
     @Nullable private static AdvancedFbo sideCanvas;
@@ -69,6 +85,7 @@ final class ShadowMaps {
     @Nullable private static AdvancedFbo drawing;
     private static int drawingX;
     private static int drawingY;
+    private static int drawingLayer;
 
     private ShadowMaps() {}
 
@@ -81,13 +98,16 @@ final class ShadowMaps {
         ProfilerFiller profiler = Minecraft.getInstance().getProfiler();
         profiler.push("yetaml_shadow_maps");
         ShadowBudget.start();
+        // One more than allowed, for the view that ShadowBudget only measures. Veil can't draw its lights with Iris installed,
+        // so maps would be wasted there
+        makeRoom(Veil.IRIS ? 0 : Math.min(lamps.size(), ShadowBudget.allowed() + 1));
         int map = 0;
         int drawn = 0;
         for (Lamp lamp : lamps) {
             ShadowLight light = lamp.light();
             List<Quaternionfc> views = light.views();
-            List<Quaternionfc> onScreen = views.stream().filter(view -> isOnScreen(light, view)).toList();
-            if (onScreen.isEmpty() || map == COLUMNS * ROWS) {
+            List<Quaternionfc> onScreen = map == layers ? List.of() : views.stream().filter(view -> isOnScreen(light, view)).toList();
+            if (onScreen.isEmpty()) {
                 light.setShadowMap(ShadowLight.NO_MAP);
                 continue;
             }
@@ -115,8 +135,7 @@ final class ShadowMaps {
     // Whether the player can see anything this view covers. If not, nobody would notice that its map is missing
     private static boolean isOnScreen(ShadowLight light, Quaternionfc view) {
         CullFrustum screen = VeilRenderSystem.getCullingFrustum();
-        // Veil can't draw its lights with Iris installed, so maps would be wasted there
-        if (Veil.IRIS || screen == null) {
+        if (screen == null) {
             return false;
         }
         Vector3f lens = light.getPosition().sub(screen.getPosition(), new Vector3d()).get(new Vector3f());
@@ -140,21 +159,29 @@ final class ShadowMaps {
     }
 
     private static void draw(Lamp lamp, Quaternionfc view, int map, int index, DeltaTracker deltaTracker) {
-        if (maps == null) {
-            maps = create(COLUMNS * SIZE, ROWS * SIZE);
+        if (canvas == null) {
             canvas = create(SIZE, SIZE);
             sideCanvas = create(SIDE_WIDTH, SIDE_HEIGHT);
         }
         ShadowLight light = lamp.light();
         drawing = light.views().size() == 1 ? canvas : sideCanvas;
-        drawingX = map % COLUMNS * SIZE + index % 3 * SIDE_WIDTH;
-        drawingY = map / COLUMNS * SIZE + index / 3 * SIDE_HEIGHT;
-        ShadowPass.start(lamp.owner());
+        drawingX = index % 3 * SIDE_WIDTH;
+        drawingY = index / 3 * SIDE_HEIGHT;
+        drawingLayer = map;
+        Vector2f size = light.viewSize();
+        // A panel also shines from its corners
+        float reach = light.reach() + light.behind() * size.length();
+        // Where a block is FEWEST_PIXELS wide
+        float blockRange = drawing.getWidth() / (Math.max(size.x, size.y) * MARGIN * 2.0F * FEWEST_PIXELS);
+        double viewScale = Entity.getViewScale();
+        ShadowPass.start(lamp.owner(), reach, blockRange,
+                ShadowSections.entrance(light.getPosition(), view.transformInverse(new Vector3f(0, 0, 1)), light.reach()));
         try {
             VeilLevelPerspectiveRenderer.render(drawing, start(light), projection(light), light.getPosition(), camera(view),
                     light.reach() / 16.0F, deltaTracker, false);
         } finally {
             ShadowPass.stop();
+            Entity.setViewScale(viewScale);
         }
     }
 
@@ -171,12 +198,21 @@ final class ShadowMaps {
     // A light's orientation turns the world so the light points at +Z, but a camera has to look at -Z
     private static Quaternionf camera(Quaternionfc view) { return new Quaternionf(0, 1, 0, 0).mul(view); }
 
-    // Copies the light's view while it's being drawn. Blocks, ships and mobs are in it by now, but water and glass come
-    // after this, and they would block the light completely. LevelRendererMixin leaves them out, since nobody would see them
     static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (!ShadowPass.isActive() || event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+        if (!ShadowPass.isActive()) {
             return;
         }
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS) {
+            // Mobs come next. The game shows each one up to 64 blocks away, times its size and this number
+            Entity.setViewScale(Math.max(Entity.getViewScale(), ShadowPass.blockRange() / 64.0F));
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+            copyToMaps();
+        }
+    }
+
+    // Copies the light's view while it's being drawn. Blocks, ships and mobs are in it by now, but water and glass come
+    // after this, and they would block the light completely. LevelRendererMixin leaves them out, since nobody would see them
+    private static void copyToMaps() {
         // Some things are only drawn when the next one needs their place, and banners and shields always come later
         MultiBufferSource.BufferSource waiting = Minecraft.getInstance().renderBuffers().bufferSource();
         waiting.endLastBatch();
@@ -186,8 +222,8 @@ final class ShadowMaps {
         // Veil can only copy to a whole framebuffer, not to a part of one
         FramebufferStack.push(null);
         drawing.bindRead();
-        RenderSystem.bindTexture(maps.getDepthTextureAttachment().getId());
-        glCopyTexSubImage2D(GL_TEXTURE_2D, 0, drawingX, drawingY, 0, 0, drawing.getWidth(), drawing.getHeight());
+        glBindTexture(GL_TEXTURE_2D_ARRAY, maps);
+        glCopyTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, drawingX, drawingY, drawingLayer, 0, 0, drawing.getWidth(), drawing.getHeight());
         FramebufferStack.pop(null);
     }
 
@@ -204,8 +240,8 @@ final class ShadowMaps {
             if (shader == null) {
                 continue;
             }
-            if (maps != null) {
-                shader.setTexture(SAMPLER, GL_TEXTURE_2D, maps.getDepthTextureAttachment().getId());
+            if (maps != 0) {
+                shader.setTexture(SAMPLER, GL_TEXTURE_2D_ARRAY, maps);
             } else {
                 // Never leave it empty. Veil mixes up the shader's other textures when one is missing, and that would
                 // break the lights of every mod. This one never gets read
@@ -214,13 +250,40 @@ final class ShadowMaps {
         }
     }
 
-    // The maps take about 40 MB, and nobody needs them in the menu
+    // Nobody needs all of this in the menu
     static void free() {
-        if (maps != null) {
-            maps.free();
+        if (maps != 0) {
+            resize(0);
+        }
+        if (canvas != null) {
             canvas.free();
             sideCanvas.free();
-            maps = canvas = sideCanvas = drawing = null;
+            canvas = sideCanvas = drawing = null;
+        }
+    }
+
+    // Makes sure that the texture is big enough for this many maps. They take 4 MB each, so it also gets smaller again
+    private static void makeRoom(int lights) {
+        int needed = Math.min(Mth.roundToward(lights, STEP), VeilRenderSystem.maxArrayTextureLayers());
+        tooBigFor = needed < layers / 2 ? tooBigFor + 1 : 0;
+        if (needed > layers || tooBigFor > PATIENCE) {
+            resize(needed);
+        }
+    }
+
+    private static void resize(int newLayers) {
+        if (maps != 0) {
+            RenderSystem.deleteTexture(maps);
+            maps = 0;
+        }
+        layers = newLayers;
+        tooBigFor = 0;
+        if (layers > 0) {
+            maps = glGenTextures();
+            glBindTexture(GL_TEXTURE_2D_ARRAY, maps);
+            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT, SIZE, SIZE, layers, 0, GL_DEPTH_COMPONENT, GL_FLOAT, 0L);
         }
     }
 
@@ -230,7 +293,7 @@ final class ShadowMaps {
                 .setFormat(FramebufferAttachmentDefinition.Format.R8)
                 .addColorTextureBuffer()
                 .setDepthTextureBuffer()
-                .setDebugLabel("Shadow maps")
+                .setDebugLabel("Shadow map")
                 .build(true);
     }
 }

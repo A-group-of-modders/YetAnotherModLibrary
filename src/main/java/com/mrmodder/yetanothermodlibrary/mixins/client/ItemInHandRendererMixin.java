@@ -46,7 +46,7 @@ public abstract class ItemInHandRendererMixin {
         poseStack.pushPose();
         this.itemRenderer.getModel(stack, player.level(), player, player.getId() + context.ordinal())
                 .applyTransform(context, poseStack, leftHand);
-        HeldItemPose.set(player, new Matrix4f(poseStack.last().pose()), context.firstPerson());
+        HeldItemPose.set(player, stack.getItem(), new Matrix4f(poseStack.last().pose()), context.firstPerson());
         poseStack.popPose();
     }
 }

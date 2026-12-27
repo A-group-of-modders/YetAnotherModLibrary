@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mrmodder.yetanothermodlibrary.Yetanothermodlibrary;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -27,13 +28,14 @@ import java.util.UUID;
  * <p>
  * Check what the player is holding before you use it. An empty hand or a hidden player isn't drawn, so the old pose stays.
  *
+ * @param item     what was drawn. For a moment after switching items, that's still the old one
  * @param camera   where the camera was. The matrices start from here, because floats aren't precise enough far from 0, 0
  * @param model    the item's real transform
  * @param onScreen the same, but moved to where the item seems to be. The first person hand has its own field of view, so
  *                 anything in the world that should line up with it needs this one. In third person they're the same
  */
 @EventBusSubscriber(modid = Yetanothermodlibrary.MOD_ID, value = Dist.CLIENT)
-public record HeldItemPose(Vec3 camera, Matrix4fc model, Matrix4fc onScreen, boolean firstPerson) {
+public record HeldItemPose(Item item, Vec3 camera, Matrix4fc model, Matrix4fc onScreen, boolean firstPerson) {
     private static final Map<UUID, HeldItemPose> MAIN_HANDS = new HashMap<>();
     private static final Matrix4f SCREEN_TO_LEVEL = new Matrix4f();
 
@@ -61,7 +63,7 @@ public record HeldItemPose(Vec3 camera, Matrix4fc model, Matrix4fc onScreen, boo
 
     /** For ItemInHandRendererMixin. */
     @ApiStatus.Internal
-    public static void set(Player player, Matrix4f model, boolean firstPerson) {
+    public static void set(Player player, Item item, Matrix4f model, boolean firstPerson) {
         Matrix4f onScreen = model;
         if (firstPerson) {
             onScreen = new Matrix4f(SCREEN_TO_LEVEL)
@@ -70,7 +72,7 @@ public record HeldItemPose(Vec3 camera, Matrix4fc model, Matrix4fc onScreen, boo
                     .mul(model);
         }
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        MAIN_HANDS.put(player.getUUID(), new HeldItemPose(camera, model, onScreen, firstPerson));
+        MAIN_HANDS.put(player.getUUID(), new HeldItemPose(item, camera, model, onScreen, firstPerson));
     }
 
     // The hand is drawn right after this, and by then the level's projection is gone

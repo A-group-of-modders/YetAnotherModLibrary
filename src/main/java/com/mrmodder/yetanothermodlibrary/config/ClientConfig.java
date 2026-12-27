@@ -13,7 +13,8 @@ public final class ClientConfig {
             .define("shadow_maps", true);
 
     public static final ModConfigSpec.IntValue SHADOW_MAPS_FPS = BUILDER
-            .comment("If the game gets slower than this many frames per second, the farthest lights lose their full shadows.")
+            .comment("Lights get full shadows as long as the game stays faster than this many frames per second.",
+                    "If it's slower, the farthest ones lose them.")
             .translation("yetaml.configuration.shadow_maps_fps")
             .defineInRange("shadow_maps_fps", 60, 10, 260);
 

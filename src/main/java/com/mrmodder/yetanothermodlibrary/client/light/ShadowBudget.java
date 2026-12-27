@@ -46,6 +46,8 @@ final class ShadowBudget {
 
     private ShadowBudget() {}
 
+    static int allowed() { return allowed; }
+
     static void start() {
         MISSING.clear();
         lights = used = drawn = 0;
@@ -120,14 +122,19 @@ final class ShadowBudget {
         }
     }
 
-    // Makes room for the nearest light that wouldn't be too much
+    // Makes room for the nearest lights that wouldn't be too much. The next ones could cost more than the ones so far, so
+    // the views don't more than double at once, unless a single light needs that many
     private static void giveMore(Report report, double comfortable, double usuallyDrawn) {
+        int more = 0;
         for (int views : MISSING) {
-            double more = used + views - usuallyDrawn; // As if all the views were on the screen
-            if (report.cpu().withMore(more) < comfortable && report.gpu().withMore(more) < comfortable) {
-                allowed = used + views;
-                return;
+            double extra = used - usuallyDrawn + more + views; // As if all the views were on the screen
+            if ((more == 0 || more + views <= used)
+                    && report.cpu().withMore(extra) < comfortable && report.gpu().withMore(extra) < comfortable) {
+                more += views;
             }
+        }
+        if (more > 0) {
+            allowed = used + more;
         }
     }
 

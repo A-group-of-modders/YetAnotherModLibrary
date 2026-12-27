@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "RenderRegionMixin",
-    "SodiumWorldRendererMixin"
+    "RenderSectionManagerMixin",
+    "SodiumWorldRendererMixin",
+    "ViewportMixin"
   ],
   "injectors": {
     "defaultRequire": 0

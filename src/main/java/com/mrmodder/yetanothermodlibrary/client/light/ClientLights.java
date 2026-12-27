@@ -60,10 +60,11 @@ public final class ClientLights {
         NeoForge.EVENT_BUS.addListener(ShadowBudget::onDebugText);
     }
 
-    public static void track(Object owner, Level level, BooleanSupplier isGone, Consumer<LightOutput> source) {
+    /** @param holder never blocks the light. That's the owner itself, unless it's something an entity holds */
+    public static void track(Object owner, Object holder, Level level, BooleanSupplier isGone, Consumer<LightOutput> source) {
         RenderSystem.assertOnRenderThread();
         untrack(owner);
-        OWNERS.put(owner, new TrackedOwner(level, isGone, source));
+        OWNERS.put(owner, new TrackedOwner(holder, level, isGone, source));
     }
 
     public static void untrack(Object owner) {
@@ -111,11 +112,11 @@ public final class ClientLights {
     // Nearest first, because not all of the lights may get a shadow map
     private static void updateShadowMaps(DeltaTracker deltaTracker) {
         List<ShadowMaps.Lamp> lamps = new ArrayList<>();
-        OWNERS.forEach((owner, tracked) -> {
+        OWNERS.values().forEach(tracked -> {
             for (TrackedLight light : tracked.lights) {
                 if (light.handle != null && light.data instanceof ShadowLight data) {
                     if (light.settings.shadows() == ShadowMode.FULL && ClientConfig.SHADOW_MAPS.get()) {
-                        lamps.add(new ShadowMaps.Lamp(data, owner));
+                        lamps.add(new ShadowMaps.Lamp(data, tracked.holder));
                     } else {
                         data.setShadowMap(ShadowLight.NO_MAP);
                     }
@@ -129,6 +130,7 @@ public final class ClientLights {
 
     // Everything that one owner shows
     private static final class TrackedOwner implements LightOutput {
+        final Object holder;
         final Level level;
         final BooleanSupplier isGone;
         final Consumer<LightOutput> source;
@@ -138,7 +140,8 @@ public final class ClientLights {
         int shown;
         boolean removed;
 
-        TrackedOwner(Level level, BooleanSupplier isGone, Consumer<LightOutput> source) {
+        TrackedOwner(Object holder, Level level, BooleanSupplier isGone, Consumer<LightOutput> source) {
+            this.holder = holder;
             this.level = level;
             this.isGone = isGone;
             this.source = source;

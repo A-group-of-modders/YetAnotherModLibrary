@@ -7,6 +7,7 @@ import com.mrmodder.yetanothermodlibrary.compat.create.SpotlightMovement;
 import com.mrmodder.yetanothermodlibrary.config.JsonConfigStorage;
 import com.mrmodder.yetanothermodlibrary.registry.ApiPlacementModifiers;
 import com.mrmodder.yetanothermodlibrary.registry.ModBlockEntities;
+import com.mrmodder.yetanothermodlibrary.registry.ModDataComponents;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
@@ -40,6 +41,7 @@ public class Yetanothermodlibrary {
                             .build();
         ApiPlacementModifiers.PLACEMENT_MODIFIERS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         if (!FMLEnvironment.production)
             NeoForge.EVENT_BUS.addListener(ConditionallyPlaceFeatureCommand::onRegisterCommands);
         }

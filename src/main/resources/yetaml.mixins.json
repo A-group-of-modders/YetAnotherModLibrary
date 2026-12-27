@@ -9,9 +9,11 @@
     "TagJsonVariableSubstitutionMixin"
   ],
   "client": [
+    "client.BlockEntityRenderDispatcherMixin",
     "client.ItemInHandRendererMixin",
     "client.LevelRendererMixin",
-    "client.ParticleEngineMixin"
+    "client.ParticleEngineMixin",
+    "client.ViewAreaAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

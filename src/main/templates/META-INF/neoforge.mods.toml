@@ -38,7 +38,10 @@ description = '''${mod_description}'''
 [[mixins]]
 config = "${mod_id}.mixins.json"
 
-# Makes shadow maps work with Sodium. If an update breaks this, the game still starts
+# Make shadow maps work with Veil and Sodium. If an update of those breaks this, the game still starts
+[[mixins]]
+config = "${mod_id}.veil.mixins.json"
+requiredMods = ["veil"]
 [[mixins]]
 config = "${mod_id}.sodium.mixins.json"
 requiredMods = ["sodium"]

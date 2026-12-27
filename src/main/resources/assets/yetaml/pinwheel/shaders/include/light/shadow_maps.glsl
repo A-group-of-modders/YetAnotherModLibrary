@@ -5,8 +5,8 @@
 //   1           Veil's block shadows
 //   3 or more   shadow map number + 3, only ever set by ShadowLight
 
-// All the maps in one texture, 4 next to each other and 2 above each other. That's COLUMNS and ROWS in ShadowMaps
-uniform sampler2D YetamlShadowMaps;
+// Has a layer for every light with a map
+uniform sampler2DArray YetamlShadowMaps;
 
 // These two are different for every kind of light, so they're in light/area.glsl and light/point.glsl.
 // How much of the lamp's light gets to a point, from 0 to 1. normal is the direction its surface faces, or 0 for thin air
@@ -26,20 +26,20 @@ float readShadowMap(vec3 p, vec3 normal, vec2 view, float behind, float reach, i
     float near = behind + 0.03;
     float far = behind + reach;
 
-    // Which pixels of the texture belong to this view
+    // This light's layer, and which pixels of it belong to this view
     int map = int(occluded - 2.5);
-    ivec2 mapSize = textureSize(YetamlShadowMaps, 0) / ivec2(4, 2);
-    ivec2 viewSize = mapSize / parts;
-    ivec2 corner = ivec2(map % 4, map / 4) * mapSize + part * viewSize;
+    ivec2 viewSize = textureSize(YetamlShadowMaps, 0).xy / parts;
+    ivec2 corner = part * viewSize;
 
     // Surfaces that face away from the lamp are always dark. The map isn't sharp enough to be sure of that near their edges
     float facing = smoothstep(-0.06, -0.02, -dot(normal, normalize(p)));
 
-    // Move off the surface by a few map pixels, so it doesn't shadow itself. Far from spawn, positions get less exact
+    // Move off the surface by a few map pixels, so it doesn't shadow itself. Positions get less exact far from spawn, and the
+    // map does far from the lamp
     float slack = length(VeilCamera.CameraPosition) * 0.0000002;
     vec2 pixelSize = p.z * view * 2.0 / vec2(viewSize);
     p += normal * (max(pixelSize.x, pixelSize.y) * 2.5 + slack);
-    p.z -= 0.02 + slack;
+    p.z -= 0.02 + slack + p.z * p.z / near * 0.0000001;
     if (!(p.z > near)) return 1.0;
 
     // A camera looks the other way, so left and right are swapped
@@ -50,8 +50,9 @@ float readShadowMap(vec3 p, vec3 normal, vec2 view, float behind, float reach, i
     float light = 0.0;
     for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {
-            float depth = texelFetch(YetamlShadowMaps, corner + clamp(pixel + ivec2(x, y), ivec2(0), viewSize - 1), 0).r;
-            float blocker = near * far / (far - depth * (far - near));
+            ivec2 at = corner + clamp(pixel + ivec2(x, y), ivec2(0), viewSize - 1);
+            float depth = texelFetch(YetamlShadowMaps, ivec3(at, map), 0).r;
+            float blocker = near * far / (far * (1.0 - depth) + near * depth); // Shorter ways are less exact
             light += step(p.z, blocker);
         }
     }
@@ -97,7 +98,9 @@ float voxelshadowVisibility(vec3 fragPos, vec3 lightPos) {
     if (occluded < 2.5) return veil_voxelshadowVisibility(fragPos, lightPos);
 
     vec3 normal = mat3(VeilCamera.IViewMat) * texture(NormalSampler, gl_FragCoord.xy / ScreenSize).xyz;
-    return shadowMapLight(fragPos, normal);
+    // The game knows less exactly where a surface is when it's far from the player
+    vec3 toPlayer = VeilCamera.CameraPosition - fragPos;
+    return shadowMapLight(fragPos + normal * dot(toPlayer, toPlayer) * 0.000003, normal);
 }
 
 #endif

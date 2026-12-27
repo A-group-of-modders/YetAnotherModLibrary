@@ -34,12 +34,21 @@ public final class LightManager {
 
     /** Shows the lights of a block entity for as long as it exists. */
     public static void track(BlockEntity owner, Consumer<LightOutput> lights) {
-        track(owner, owner.getLevel(), owner::isRemoved, lights);
+        track(owner, owner, owner.getLevel(), owner::isRemoved, lights);
     }
 
     /** Shows the lights of an entity for as long as it exists. An entity never blocks its own light. */
     public static void track(Entity owner, Consumer<LightOutput> lights) {
-        track(owner, owner.level(), owner::isRemoved, lights);
+        track(owner, owner, lights);
+    }
+
+    /**
+     * Shows the lights of something an entity holds or wears, for as long as the entity exists. The entity never blocks them.
+     *
+     * @param owner can be any object. Use a new one for each thing, so that they don't replace each other's lights
+     */
+    public static void track(Object owner, Entity holder, Consumer<LightOutput> lights) {
+        track(owner, holder, holder.level(), holder::isRemoved, lights);
     }
 
     /**
@@ -48,12 +57,12 @@ public final class LightManager {
      * @param owner can be any object. It's only used to find the lights again
      */
     public static void track(Object owner, Level level, Consumer<LightOutput> lights) {
-        track(owner, level, () -> false, lights);
+        track(owner, owner, level, () -> false, lights);
     }
 
-    private static void track(Object owner, Level level, BooleanSupplier isGone, Consumer<LightOutput> lights) {
+    private static void track(Object owner, Object holder, Level level, BooleanSupplier isGone, Consumer<LightOutput> lights) {
         if (AVAILABLE && level.isClientSide) {
-            ClientLights.track(owner, level, isGone, lights);
+            ClientLights.track(owner, holder, level, isGone, lights);
         }
     }
 
