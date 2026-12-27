@@ -2,8 +2,8 @@ package com.mrmodder.yetanothermodlibrary.blocks;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.mrmodder.veil_spotlights.blockentities.SpotlightBlockEntity;
 import com.mrmodder.yetanothermodlibrary.api.light.LightSettings;
+import com.mrmodder.yetanothermodlibrary.blockentities.SpotlightBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -31,6 +31,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
+//A lamp for any mod to register. That's all it takes, because ModBlockEntities and SpotlightMovement find it by themselves
 public class SpotlightBlock extends Block implements EntityBlock {
 
     public static final MapCodec<SpotlightBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(

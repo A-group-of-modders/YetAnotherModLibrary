@@ -1,7 +1,7 @@
 package com.mrmodder.yetanothermodlibrary.blockentities;
 
-import com.mrmodder.veil_spotlights.blocks.SpotlightBlock;
-import com.mrmodder.veil_spotlights.init.ModBlockEntities;
+import com.mrmodder.yetanothermodlibrary.blocks.SpotlightBlock;
+import com.mrmodder.yetanothermodlibrary.registry.ModBlockEntities;
 import com.mrmodder.yetanothermodlibrary.api.light.LightBlockEntity;
 import com.mrmodder.yetanothermodlibrary.api.light.LightOutput;
 import com.mrmodder.yetanothermodlibrary.api.light.LightPose;

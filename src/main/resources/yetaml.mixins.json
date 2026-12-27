@@ -9,6 +9,7 @@
     "TagJsonVariableSubstitutionMixin"
   ],
   "client": [
+    "client.ItemInHandRendererMixin",
     "client.LevelRendererMixin",
     "client.ParticleEngineMixin"
   ],
