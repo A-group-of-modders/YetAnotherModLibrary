@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.mrmodder.yetanothermodlibrary.mixins.flywheel",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CompilationMixin",
+    "EngineImplMixin",
+    "IndirectCullingGroupMixin",
+    "InstancedDrawManagerMixin",
+    "OitFramebufferMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

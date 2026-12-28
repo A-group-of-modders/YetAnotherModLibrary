@@ -53,6 +53,7 @@ public final class ClientLights {
 
     public static void register(IEventBus modEventBus) {
         modEventBus.addListener(ShadowMapPatch::register);
+        modEventBus.addListener(ShadowMaps::onLightsSwitched);
         NeoForge.EVENT_BUS.addListener(ClientLights::onFrameStart);
         // Last, so that everything other mods draw at the same time can cast a shadow too
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ShadowMaps::onRenderLevelStage);

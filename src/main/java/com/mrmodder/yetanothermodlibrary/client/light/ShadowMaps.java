@@ -9,6 +9,7 @@ import foundry.veil.api.client.render.framebuffer.AdvancedFbo;
 import foundry.veil.api.client.render.framebuffer.FramebufferAttachmentDefinition;
 import foundry.veil.api.client.render.framebuffer.FramebufferStack;
 import foundry.veil.api.client.render.shader.program.ShaderProgram;
+import foundry.veil.forge.event.ForgeVeilDynamicBuffersChangedEvent;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -233,6 +234,10 @@ final class ShadowMaps {
             event.setCanRender(TriState.FALSE);
         }
     }
+
+    // When the first light goes on, Veil switches to shaders that can draw lights, and those don't have any textures yet. That
+    // happens after update, but the hand is still drawn in the same frame
+    static void onLightsSwitched(ForgeVeilDynamicBuffersChangedEvent event) { giveToShaders(); }
 
     private static void giveToShaders() {
         for (ResourceLocation id : SHADERS) {

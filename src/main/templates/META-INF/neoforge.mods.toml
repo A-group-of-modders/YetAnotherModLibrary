@@ -46,6 +46,11 @@ requiredMods = ["veil"]
 config = "${mod_id}.sodium.mixins.json"
 requiredMods = ["sodium"]
 
+# Lets Veil's lights shine on what Flywheel draws
+[[mixins]]
+config = "${mod_id}.flywheel.mixins.json"
+requiredMods = ["veil", "flywheel"]
+
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
 #[[accessTransformers]]
