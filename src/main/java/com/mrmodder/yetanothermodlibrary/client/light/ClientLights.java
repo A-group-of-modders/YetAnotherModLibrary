@@ -48,6 +48,8 @@ public final class ClientLights {
     // Goes by the object itself, because Minecraft calls two entities equal when they have the same ID
     private static final Map<Object, TrackedOwner> OWNERS = new IdentityHashMap<>();
     private static final Vector3d LENS = new Vector3d();
+    // The world of the last frame
+    @Nullable private static ClientLevel lastLevel;
 
     private ClientLights() {}
 
@@ -92,6 +94,11 @@ public final class ClientLights {
     // Before anything gets drawn, so that the lights and their shadow maps see the ships in the same place
     private static void onFrameStart(RenderFrameEvent.Pre event) {
         ClientLevel level = Minecraft.getInstance().level;
+        // While you leave a world, the game still has it but only draws the screen. A shadow map would draw it anyway, and that
+        // crashes Create
+        if (level != null && Minecraft.getInstance().getCameraEntity() == null) {
+            return;
+        }
         DeltaTracker deltaTracker = event.getPartialTick();
         float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
         // Goes through a copy, so that a source can track and untrack things
@@ -104,19 +111,21 @@ public final class ClientLights {
             }
         }
         if (level != null) {
-            updateShadowMaps(deltaTracker);
+            // Not in the first frame of a world. Sable only notices it after this, so drawing it now would crash Sable
+            updateShadowMaps(deltaTracker, level == lastLevel && ClientConfig.SHADOW_MAPS.get());
         } else {
             ShadowMaps.free();
         }
+        lastLevel = level;
     }
 
     // Nearest first, because not all of the lights may get a shadow map
-    private static void updateShadowMaps(DeltaTracker deltaTracker) {
+    private static void updateShadowMaps(DeltaTracker deltaTracker, boolean allowed) {
         List<ShadowMaps.Lamp> lamps = new ArrayList<>();
         OWNERS.values().forEach(tracked -> {
             for (TrackedLight light : tracked.lights) {
                 if (light.handle != null && light.data instanceof ShadowLight data) {
-                    if (light.settings.shadows() == ShadowMode.FULL && ClientConfig.SHADOW_MAPS.get()) {
+                    if (allowed && light.settings.shadows() == ShadowMode.FULL) {
                         lamps.add(new ShadowMaps.Lamp(data, tracked.holder));
                     } else {
                         data.setShadowMap(ShadowLight.NO_MAP);
